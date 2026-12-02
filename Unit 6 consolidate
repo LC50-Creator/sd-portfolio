@@ -1,0 +1,141 @@
+def create_task(title):
+    """Make a new task from a title. Complains if the title is blank."""
+    title = title.strip()
+    if not title:
+        raise ValueError("Task title cannot be empty.")
+    return {"title": title, "completed": False}
+
+
+def add_task(tasks, title):
+    """Add a new task to the list and give it back to whoever called us."""
+    task = create_task(title)
+    tasks.append(task)
+    return task
+
+
+def mark_completed(tasks, index):
+    """Tick off the task at this position (counting from 0).
+
+    Gives back True if we ticked it off, or False if it was already done.
+    """
+    if not 0 <= index < len(tasks):
+        raise IndexError("No task at that position.")
+    if tasks[index]["completed"]:
+        return False
+    tasks[index]["completed"] = True
+    return True
+
+
+def remove_task(tasks, index):
+    """Take the task at this position out of the list and return it."""
+    if not 0 <= index < len(tasks):
+        raise IndexError("No task at that position.")
+    return tasks.pop(index)
+
+
+def count_tasks(tasks):
+    """Work out how many tasks there are, how many are done, and how many aren't."""
+    total = len(tasks)
+    completed = sum(1 for task in tasks if task["completed"])
+    return total, completed, total - completed
+
+
+# --- Showing things on screen -----------------------------------------------
+
+def format_task(number, task):
+    """Turn a task into a single line, like '1. [x] Buy milk'."""
+    box = "[x]" if task["completed"] else "[ ]"
+    return f"{number}. {box} {task['title']}"
+
+
+def display_tasks(tasks):
+    """Print out the whole list, then a quick summary at the bottom."""
+    if not tasks:
+        print("\nYour to-do list is empty.")
+        return
+
+    print("\nYour to-do list:")
+    for number, task in enumerate(tasks, start=1):
+        print("  " + format_task(number, task))
+
+    # Reusing count_tasks here instead of counting everything again
+    total, completed, pending = count_tasks(tasks)
+    print(f"\n  {total} total | {completed} completed | {pending} pending")
+
+
+# --- Asking the user for input ----------------------------------------------
+
+def get_task_number(tasks, prompt):
+    """Keep asking for a task number until we get one that actually exists.
+
+    Returns None if there's nothing in the list to pick from.
+    """
+    if not tasks:
+        print("There are no tasks yet.")
+        return None
+
+    while True:
+        answer = input(prompt).strip()
+        if answer.isdigit() and 1 <= int(answer) <= len(tasks):
+            # People count from 1, but Python lists start at 0
+            return int(answer) - 1
+        print(f"Please enter a number from 1 to {len(tasks)}.")
+
+
+def show_menu():
+    """Show the menu and return whatever the user typed."""
+    print("\n===== TO-DO MANAGER =====")
+    print("1. Add a task")
+    print("2. Mark a task as completed")
+    print("3. Remove a task")
+    print("4. Show all tasks")
+    print("5. Quit")
+    return input("Choose an option (1-5): ").strip()
+
+
+# --- Putting it all together ------------------------------------------------
+
+def main():
+    """Keep showing the menu until the user decides to quit."""
+    tasks = []
+
+    while True:
+        choice = show_menu()
+
+        if choice == "1":
+            title = input("Enter the task: ")
+            try:
+                task = add_task(tasks, title)
+                print(f"Added: {task['title']}")
+            except ValueError as error:
+                print(error)
+
+        elif choice == "2":
+            index = get_task_number(tasks, "Task number to complete: ")
+            if index is not None:
+                if mark_completed(tasks, index):
+                    print(f"Completed: {tasks[index]['title']}")
+                else:
+                    print("That task was already completed.")
+
+        elif choice == "3":
+            index = get_task_number(tasks, "Task number to remove: ")
+            if index is not None:
+                removed = remove_task(tasks, index)
+                print(f"Removed: {removed['title']}")
+
+        elif choice == "4":
+            display_tasks(tasks)
+
+        elif choice == "5":
+            print("Goodbye!")
+            break
+
+        else:
+            print("Invalid choice. Please enter a number from 1 to 5.")
+
+
+# This stops the menu from popping up when the test file imports this one.
+# It only runs when you start this file yourself.
+if __name__ == "__main__":
+    main()
